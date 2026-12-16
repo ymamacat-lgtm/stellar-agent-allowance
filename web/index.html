@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Allowance — a Stellar wallet your AI agent cannot overspend</title>
+<meta name="description" content="Soroban guardrails for AI agent spending on Stellar: budget cap, per-transaction limit, expiry, recipient allowlist, on-chain receipts.">
+<style>
+  :root{--bg:#0b1020;--card:#131a30;--card2:#0f1528;--text:#eef2ff;--muted:#9aa7c7;--accent:#7c5cff;--accent2:#2dd4bf;--bad:#fb7185;--good:#34d399;--border:#24304f}
+  *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1000px 500px at 80% -10%,#2a1e5c 0,transparent 60%),radial-gradient(800px 400px at 0 0,#063b3a 0,transparent 55%),var(--bg);color:var(--text)}
+  .wrap{max-width:1060px;margin:0 auto;padding:40px 20px 64px}
+  .badge{display:inline-block;padding:5px 12px;border:1px solid var(--border);border-radius:999px;color:var(--accent2);font-size:13px;font-weight:600}
+  h1{font-size:clamp(32px,5vw,54px);line-height:1.05;margin:18px 0 12px}
+  h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);font-size:18px;max-width:720px;line-height:1.55}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:28px}
+  .card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--border);border-radius:18px;padding:22px}
+  .card h2{margin:0 0 6px;font-size:19px}.card p{color:var(--muted);line-height:1.5;margin:6px 0}
+  .rules{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  .rule{background:#0b1226;border:1px solid var(--border);border-radius:12px;padding:12px}
+  .rule b{display:block;font-size:20px}.rule span{color:var(--muted);font-size:13px}
+  .bar{height:12px;background:#0b1226;border-radius:999px;overflow:hidden;border:1px solid var(--border);margin:12px 0 6px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%;transition:width .4s}
+  label{font-size:13px;color:var(--muted);display:block;margin:14px 0 6px}
+  select,input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:#0b1226;color:var(--text);font-size:15px}
+  button{margin-top:16px;width:100%;padding:13px;border:0;border-radius:12px;background:linear-gradient(90deg,var(--accent),#5b8cff);color:white;font-weight:700;font-size:15px;cursor:pointer}
+  button.secondary{background:#1b2747}
+  .log{margin-top:16px;display:flex;flex-direction:column;gap:10px;max-height:340px;overflow:auto}
+  .entry{border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:#0b1226;font-size:14px;line-height:1.45}
+  .entry.ok{border-left:4px solid var(--good)} .entry.no{border-left:4px solid var(--bad)}
+  .entry small{color:var(--muted)}
+  a{color:var(--accent2)} code{background:#0b1226;padding:2px 6px;border-radius:6px;font-size:13px;word-break:break-all}
+  .mono{font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all;color:var(--muted)}
+  footer{color:var(--muted);margin-top:36px;font-size:14px;line-height:1.6}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+  .pill.ok{background:#064e3b;color:#a7f3d0}.pill.no{background:#4c0519;color:#fecdd3}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="badge">Stellar Hacks: Full Orbit · Soroban · Testnet</span>
+  <h1>Give your AI agent a wallet<br><span class="grad">it cannot overspend.</span></h1>
+  <p class="sub">Agent Allowance is a Soroban contract that holds an agent's budget and enforces hard rules on-chain: a total cap, a per-transaction limit, an expiry, and a recipient allowlist. The agent can pay for API credits and services — but a prompt-injected or buggy agent cannot drain the wallet.</p>
+
+  <div class="grid">
+    <section class="card">
+      <h2>🛡️ The guardrails</h2>
+      <p>Set once by the owner when the allowance is created. The contract — not the agent's prompt — enforces them.</p>
+      <div class="rules">
+        <div class="rule"><b id="r-cap">—</b><span>budget cap</span></div>
+        <div class="rule"><b id="r-pertx">—</b><span>per-transaction limit</span></div>
+        <div class="rule"><b id="r-expiry">—</b><span>expiry</span></div>
+        <div class="rule"><b id="r-allow">1 vendor</b><span>allowlisted recipient</span></div>
+      </div>
+      <label>Budget used <span id="used-label"></span></label>
+      <div class="bar"><i id="used-bar"></i></div>
+      <p class="mono" id="contract-line">Loading live contract…</p>
+      <p id="live-links"></p>
+    </section>
+
+    <section class="card">
+      <h2>🤖 Try to make the agent misbehave</h2>
+      <p>This simulator mirrors the deployed contract's checks exactly. The same attempts were executed against the real contract on Stellar testnet — see the receipts below.</p>
+      <label for="recipient">Recipient</label>
+      <select id="recipient">
+        <option value="vendor">API Vendor (allowlisted)</option>
+        <option value="stranger">Random wallet (not allowlisted)</option>
+      </select>
+      <label for="amount">Amount (XLM)</label>
+      <input id="amount" type="number" value="2" min="0" step="0.5">
+      <button id="pay">Agent: pay</button>
+      <button id="reset" class="secondary">Reset simulator</button>
+      <div class="log" id="log"></div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:18px">
+    <h2>🧾 On-chain receipts (Stellar testnet)</h2>
+    <p>Real transactions against the deployed contract: one accepted payment, then the contract rejecting an overspend, a non-allowlisted recipient, and a payment after expiry.</p>
+    <div class="log" id="receipts"><div class="entry"><small>Loading…</small></div></div>
+  </section>
+
+  <footer>
+    Built for Stellar Hacks: Full Orbit. Testnet only — no real funds. Contract source, tests, and reproduction script are in the GitHub repo linked from the submission. Not audited; do not use with real funds without review.
+  </footer>
+</div>
+<script src="config.js"></script>
+<script>
+const cfg = window.AGENT_ALLOWANCE || {};
+const fmt = n => (n/1e7).toLocaleString(undefined,{maximumFractionDigits:2}) + " XLM";
+let spent = 0;
+const cap = cfg.cap ?? 100_0000000, perTx = cfg.perTx ?? 30_0000000;
+document.getElementById('r-cap').textContent = fmt(cap);
+document.getElementById('r-pertx').textContent = fmt(perTx);
+document.getElementById('r-expiry').textContent = cfg.expiryLabel || '7 days';
+if (cfg.contractId) {
+  document.getElementById('contract-line').textContent = 'Contract: ' + cfg.contractId;
+  document.getElementById('live-links').innerHTML =
+    `<a href="https://stellar.expert/explorer/testnet/contract/${cfg.contractId}" target="_blank" rel="noopener">View contract on stellar.expert ↗</a>`;
+}
+const log = document.getElementById('log');
+function renderBar(){
+  const pct = Math.min(100, spent/cap*100);
+  document.getElementById('used-bar').style.width = pct + '%';
+  document.getElementById('used-label').textContent = `— ${fmt(spent)} of ${fmt(cap)}`;
+}
+function addEntry(ok, title, detail){
+  const d=document.createElement('div'); d.className='entry '+(ok?'ok':'no');
+  d.innerHTML=`<span class="pill ${ok?'ok':'no'}">${ok?'ACCEPTED':'REJECTED'}</span> <b>${title}</b><br><small>${detail}</small>`;
+  log.prepend(d);
+}
+document.getElementById('pay').onclick = () => {
+  const who = document.getElementById('recipient').value;
+  const amount = Math.round(parseFloat(document.getElementById('amount').value||'0')*1e7);
+  if (!(amount>0)) return addEntry(false,'Invalid amount','Contract error: InvalidAmount');
+  if (who!=='vendor') return addEntry(false,`${fmt(amount)} to random wallet`,'Contract error: RecipientNotAllowed — the agent cannot pay anyone outside the allowlist.');
+  if (amount>perTx) return addEntry(false,`${fmt(amount)} to API Vendor`,'Contract error: PerTxLimitExceeded — single payments are capped even if budget remains.');
+  if (spent+amount>cap) return addEntry(false,`${fmt(amount)} to API Vendor`,'Contract error: BudgetCapExceeded — total spending can never pass the cap.');
+  spent += amount; renderBar();
+  addEntry(true,`${fmt(amount)} to API Vendor`,`Receipt emitted on-chain. Spent ${fmt(spent)}, remaining ${fmt(cap-spent)}.`);
+};
+document.getElementById('reset').onclick=()=>{spent=0;log.innerHTML='';renderBar();};
+renderBar();
+addEntry(true,'Demo ready','Try: pay 2 XLM to the vendor (works), 50 XLM (per-tx limit), or anything to the random wallet.');
+
+const receiptsEl = document.getElementById('receipts');
+if (cfg.receipts && cfg.receipts.length) {
+  receiptsEl.innerHTML = cfg.receipts.map(r=>`
+    <div class="entry ${r.ok?'ok':'no'}">
+      <span class="pill ${r.ok?'ok':'no'}">${r.ok?'ACCEPTED':'REJECTED'}</span> <b>${r.title}</b><br>
+      <small>${r.detail}</small><br>
+      ${r.hash?`<a href="https://stellar.expert/explorer/testnet/tx/${r.hash}" target="_blank" rel="noopener">tx ${r.hash.slice(0,12)}… ↗</a>`:''}
+    </div>`).join('');
+} else {
+  receiptsEl.innerHTML = '<div class="entry"><small>Receipts are added after the testnet demo run (scripts/demo.sh).</small></div>';
+}
+</script>
+</body>
+</html>
