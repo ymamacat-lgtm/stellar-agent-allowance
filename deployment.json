@@ -1,0 +1,65 @@
+{
+  "network": "testnet",
+  "deployedAt": "2026-12-16T02:11:30.580Z",
+  "contractId": "CDLCM2DLXQ3IF6PSUZL7MTEE7K4TPL7YM4P3KMK7P2RAWSAWRND4BYU3",
+  "shortLivedContractId": "CBXACNNU7ZIABGMQV5SS6H3S7Y3GLYQAPPEGT7ZIYFBKA6STW5L326XH",
+  "owner": "GBEI25FC4KNJEZ6RMIQHGV3NDSDV6SFTKRHESHE4KK3XPBC2ZJGHJEIR",
+  "agent": "GDMU2SGCODI54PKFLEAQ6ETICOTMD7DVQ767S73XAH7PCZVWKHZ6TO2W",
+  "vendor": "GBRZR6J42HV33VAUZR2QFPN3KX4PTYFPTUKZGT3WRSZJXOGOI4QJRGJC",
+  "stranger": "GB4J5UJF7SMRDN2FR5XG2QHGEPVD6KYCZDFVXEQM2JZQJG5FQYALM3HT",
+  "capStroops": "100000000",
+  "perTxStroops": "30000000",
+  "setupTxs": {
+    "upload": "6226c721e1fad2b00b80f9f30c46a3bddf77e78e99da8e77d8b0d15895c2847b",
+    "create": "6265b5697338d45d32b329eee0b043d6583fe1c4186edfccb131aa5ef098c4bd",
+    "initialize": "cc0c380ec4fe65ff86d225dbb490e04638a75a1d950bdc923dbbdf98005cbe07",
+    "deposit": "f3f72b4e3610438cfda23388f27bfda44b7a2d3b76200295fcd7b4fbb4ed997e"
+  },
+  "demoResults": [
+    {
+      "label": "pay vendor 2 XLM",
+      "ok": true,
+      "hash": "af874cf9d35cf66167b15938dbf07ee0742ca739da3799a7dcefeb0eba7a04ea",
+      "status": "SUCCESS",
+      "returnValue": "80000000"
+    },
+    {
+      "label": "pay vendor 5 XLM (per-tx)",
+      "ok": false,
+      "error": "HostError: Error(Contract, #8)",
+      "hash": null
+    },
+    {
+      "label": "pay stranger 1 XLM (allowlist)",
+      "ok": false,
+      "error": "HostError: Error(Contract, #7)",
+      "hash": null
+    },
+    {
+      "label": "pay vendor 3 XLM",
+      "ok": true,
+      "hash": "7138da8007012692424d479b7325fd3e83984e2f91c3010765485177f39656ea",
+      "status": "SUCCESS",
+      "returnValue": "50000000"
+    },
+    {
+      "label": "pay vendor 3 XLM",
+      "ok": true,
+      "hash": "949fbcdd1ab26d1ef64a1f945a26fb4b60a111bfbb653c6ba0f9b536ea838fe7",
+      "status": "SUCCESS",
+      "returnValue": "20000000"
+    },
+    {
+      "label": "pay vendor 3 XLM (budget cap)",
+      "ok": false,
+      "error": "HostError: Error(Contract, #9)",
+      "hash": null
+    },
+    {
+      "label": "pay after expiry",
+      "ok": false,
+      "error": "HostError: Error(Contract, #6)",
+      "hash": null
+    }
+  ]
+}
